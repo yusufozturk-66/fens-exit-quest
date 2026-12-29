@@ -77,6 +77,14 @@ details summary{cursor:pointer;font-weight:600;min-height:34px;display:flex;alig
 .cb #gl canvas{touch-action:none}.cb .stage{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}@media(orientation:portrait){.cb .stage::before{content:"↻ Turn the phone sideways";position:absolute;left:0;right:0;top:42%;z-index:4;padding:.7rem;background:rgba(0,0,0,.8);color:#fff;font-size:1.15rem;font-weight:700;text-align:center;pointer-events:none}}.cb .stage::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#000;pointer-events:none}
 .cb #cb-exit{display:block;position:absolute;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));z-index:3;width:44px;height:44px;border-radius:50%;border:1.5px solid #fff;background:rgba(0,0,0,.6);color:#fff;font-size:1.1rem;cursor:pointer}
 .cb #cb-msg{display:block;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;max-width:90%;padding:.3rem .8rem;border-radius:9px;background:rgba(0,0,0,.7);color:#fff;font-size:.95rem;text-align:center}.cb #cb-msg:empty{display:none}
+#ar{position:fixed;inset:0;z-index:40;background:#1b2536;overflow:hidden}#ar-v,#ar-cv{position:absolute;inset:0;width:100%;height:100%}#ar-v{object-fit:cover}#ar-cv{pointer-events:none}
+.ar-top{position:absolute;top:max(.6rem,env(safe-area-inset-top));left:max(.6rem,env(safe-area-inset-left));right:max(.6rem,env(safe-area-inset-right));display:flex;gap:.6rem;align-items:flex-start}#ar-x{width:46px;padding:0;flex:none}
+#ar-msg{margin:0;background:var(--warnsoft);color:var(--warn);font-weight:600;border-radius:10px;padding:.5rem .75rem}#ar-msg:empty,#ar-dist:empty,#ar-warn:empty{display:none}
+.ar-bot{position:absolute;left:max(.6rem,env(safe-area-inset-left));right:max(.6rem,env(safe-area-inset-right));bottom:max(.6rem,env(safe-area-inset-bottom));display:grid;gap:.5rem;justify-items:center}
+#ar-dist{margin:0;background:#14233d;color:#fff;font-size:1.25rem;font-weight:700;border-radius:999px;padding:.3rem 1.1rem;text-align:center;font-variant-numeric:tabular-nums}
+.ar-card{width:min(34rem,100%);background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:.75rem .9rem;max-height:46vh;overflow:auto}.ar-card h2{margin:0 0 .2rem;color:var(--brick)}.ar-card p{margin:0 0 .5rem}#ar-text{font-weight:600}#ar-warn{color:var(--warn);font-weight:600}.ar-nav{display:flex;gap:.45rem}.ar-nav .btn{padding:.4rem .7rem}.ar-nav .primary{flex:1}
+@media(orientation:landscape) and (max-height:520px){.ar-card{max-height:60vh;padding:.5rem .8rem}.ar-card p{margin-bottom:.3rem}#ar-num{display:none}#ar-dist{font-size:1.05rem}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:860px){.app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(230px,46%) minmax(0,1fr)}.stage{order:-1}.panel{border-right:0;border-top:1px solid var(--line);padding:.8rem .8rem 1.4rem}.brand span{display:none}.brand{font-size:.95rem}.top{padding:.35rem .7rem}.top .btn{padding:.3rem .7rem}.seg button{padding:.2rem .55rem;font-size:.86rem}.hint{font-size:.8rem;max-width:calc(100% - 6.5rem)}.ov.r .seg button{min-height:32px}}
 </style>
 </head>
@@ -120,7 +128,7 @@ details summary{cursor:pointer;font-weight:600;min-height:34px;display:flex;alig
       <p class="instr" id="st-text" aria-live="polite"></p>
       <div id="st-extra"></div>
       <div class="nav"><button class="btn" id="b-back" type="button">← Back</button><button class="btn primary" id="b-next" type="button">Next →</button></div>
-      <div class="row"><button class="btn" id="b-auto" type="button" aria-pressed="false">▶ Play route</button><button class="btn" id="b-replay" type="button">↻ Replay step</button><button class="btn" id="b-speak" type="button">🔊 Read aloud</button></div>
+      <div class="row"><button class="btn" id="b-auto" type="button" aria-pressed="false">▶ Play route</button><button class="btn" id="b-replay" type="button">↻ Replay step</button><button class="btn" id="b-speak" type="button">🔊 Read aloud</button><button class="btn" id="b-ar" type="button">📷 AR camera</button></div>
     </article>
     <details class="card" id="all"><summary>All steps</summary><ol class="steps" id="steplist"></ol></details>
     <p class="small muted" style="margin:0">Keyboard: <b>N</b> next · <b>B</b> back · <b>P</b> play · <b>V</b> 3D map / walk · <b>T</b> text only</p>
@@ -163,10 +171,24 @@ details summary{cursor:pointer;font-weight:600;min-height:34px;display:flex;alig
   <div class="xo"><div><b>VR headset</b><span id="x-vr-n">Checking…</span></div><button class="btn primary" id="x-vr" type="button" disabled>Enter VR</button></div>
   <div class="xo"><div><b>Phone in a cardboard viewer</b><span>Split screen for both eyes. Hold the screen or the viewer button to walk.</span></div><button class="btn" id="x-cb" type="button">Start</button></div>
   <div class="xo"><div><b>360° with the phone</b><span>Move the phone and the view turns with you. No viewer needed.</span></div><button class="btn" id="x-360" type="button">Turn on</button></div>
+  <div class="xo"><div><b>AR with the camera</b><span>Arrows on the real floor. They move on as you walk. The picture stays on your phone.</span></div><button class="btn" id="x-ar" type="button">Start</button></div>
   <p class="err" id="x-msg" role="alert"></p>
   <p class="small muted">Sit down or keep some free space around you. Stop if you feel dizzy. Reduced motion in Settings replaces gliding with short jumps.</p>
   <button class="btn" id="x-close" type="button">Close</button>
 </div></div>
+
+<div id="ar" role="dialog" aria-modal="true" aria-label="AR camera guide" hidden>
+  <video id="ar-v" playsinline muted autoplay></video><canvas id="ar-cv" aria-hidden="true"></canvas>
+  <div class="ar-top"><button type="button" class="btn" id="ar-x" aria-label="Close AR">✕</button><p id="ar-msg" role="alert"></p></div>
+  <div class="ar-bot">
+    <p id="ar-dist"></p><span id="ar-dir" class="sr"></span>
+    <div class="ar-card" id="ar-card">
+      <p class="small muted" id="ar-num"></p><h2 id="ar-title"></h2><p id="ar-text" aria-live="polite"></p><p id="ar-warn"></p>
+      <div class="ar-nav"><button class="btn" id="ar-back" type="button">← Back</button><button class="btn" id="ar-fix" type="button">Fix direction</button><button class="btn primary" id="ar-next" type="button">Next →</button></div>
+    </div>
+    <div class="ar-card" id="ar-cal" hidden><h2>Set the direction</h2><p id="ar-cal-t"></p><p class="small muted">Look where you walk, not only at the screen. Your position is estimated from your steps.</p><button class="btn primary wide" id="ar-ok" type="button"></button></div>
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script>window.THREE||document.write('<script src="https://unpkg.com/three@0.159.0/build/three.min.js"><\/script>')</script>
@@ -1444,7 +1466,7 @@ function draw(){if(imm!=='cb'){renderer.render(scene,cam);return;}
 function loop(now){const dt=Math.min(.06,(now-last)/1000||.016);last=now;if(!size())return;update(dt,now);if(need||imm){need=false;draw();}}
 renderer.setAnimationLoop(loop);applyVis();
 return {
- st,me,cam,renderer,tryMove,vr,gyro,rig,frameNow(){size();update(.016,performance.now());draw();},imm:()=>imm,enterVR,sensors,cardboard(on){if(on)immOn('cb');else if(imm==='cb')immOff();},
+ st,me,cam,renderer,tryMove,vr,gyro,rig,frameNow(){size();update(.016,performance.now());draw();},imm:()=>imm,pause(on){renderer.setAnimationLoop(on?null:loop);need=true;},enterVR,sensors,cardboard(on){if(on)immOn('cb');else if(imm==='cb')immOff();},
  setRoute(steps,dest,i=0){st.steps=steps;st.dest=dest;st.spin=false;const e=steps[steps.length-1].pts[0];beacon.position.set(...e);setStep(i,{snap:st.mode==='walk'});},
  clear(){st.steps=null;st.pos=null;st.spin=true;if(st.mode!=='map')st.mode='map';drawRoute();overview('campus');},
  setStep,setMode,overview,replay(){setStep(st.i,{snap:true});},
@@ -1579,7 +1601,7 @@ $('b-xr').onclick=openX;$('x-close').onclick=closeX;$('x-vr').onclick=startVR;$(
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&G3&&G3.imm()==='cb')G3.cardboard(false);});
 if(navigator.xr&&navigator.xr.addEventListener)navigator.xr.addEventListener('devicechange',()=>{if(!$('xr').hidden)xrInfo();});
 
-document.addEventListener('keydown',e=>{
+document.addEventListener('keydown',e=>{if(AR.on()){if(e.key==='Escape')AR.close();return;}
   if(G3&&G3.imm()==='cb'){if(e.key==='Escape')G3.cardboard(false);return;}
   if(!$('xr').hidden){if(e.key==='Escape')closeX();if(e.key==='Tab'){const f=[...$('xr').querySelectorAll('button:not(:disabled)')],a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus();}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus();}}return;}
   if(!$('ov').hidden){if(e.key==='Escape')closeSet();if(e.key==='Tab'){const f=[...$('ov').querySelectorAll('input,button')],a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus();}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus();}}return;}
@@ -1590,6 +1612,149 @@ renderStart();show('start');applyPrefs();
 if(G3){G3.overview('campus');G3.preview(null,S.dest);G3.spin(true);}
 tabs();hint();
 window.__fq={S,G3,ROOM,F,EXITS,DEST,buildSteps,planRoute,ground,setMode,goTo};
+
+/* =====================================================================
+   PART 4 - AR: camera picture, arrows on the floor, progress by counted steps
+   The phone does not know its position. It starts at the room door, counts
+   steps along the known route and corrects itself at every corner.
+   ===================================================================== */
+const AR=(()=>{
+  const TAU=2*Math.PI,D=Math.PI/180,ang=a=>{a=(a+Math.PI)%TAU;return (a<0?a+TAU:a)-Math.PI;};
+  const bear=(a,b)=>Math.atan2(b[0]-a[0],-(b[2]-a[2])),len=(a,b)=>Math.hypot(b[0]-a[0],b[2]-a[2]); // bearing: clockwise from the north of the plan
+  const TURN=35*D,EYE=1.45,GAP=1.2;
+  let A=null,run=0;
+
+  /* ---------- route -> straight legs ---------- */
+  function simplify(p,eps){ // Douglas-Peucker
+    if(p.length<3)return p.slice();const a=p[0],b=p[p.length-1],L=len(a,b)||1e-6;let m=0,mi=0;
+    for(let i=1;i<p.length-1;i++){const d=L<.01?len(a,p[i]):Math.abs((b[0]-a[0])*(p[i][2]-a[2])-(b[2]-a[2])*(p[i][0]-a[0]))/L;if(d>m){m=d;mi=i;}}
+    return m<=eps?[a,b]:[...simplify(p.slice(0,mi+1),eps).slice(0,-1),...simplify(p.slice(mi),eps)];}
+  function legsOf(steps,door){
+    const out=[];
+    steps.forEach((s,i)=>{
+      if(i===0)return;
+      if(s.final){out.push({i,h:null,len:0,final:true});return;}
+      if(s.vert){out.push({i,h:null,len:0,vert:s.pts[s.pts.length-1][1]>s.pts[0][1]?1:-1});return;}
+      let p=s.pts;const ex=s.exit&&EXITS[s.exit];
+      if(ex&&s.title===ex.name){out.push({i,h:Math.atan2(ex.door.nx,-ex.door.nz),len:Math.max(2,len(p[0],p[p.length-1])),exit:ex.name});return;}
+      if(i===1&&door){let m=0;p.forEach((q,k)=>{if(Math.hypot(q[0]-door.x,q[2]-door.z)<Math.hypot(p[m][0]-door.x,p[m][2]-door.z))m=k;});if(m<p.length-1)p=p.slice(m);}
+      const q=simplify(p,1),l=[];
+      for(let k=0;k<q.length-1;k++){const h=bear(q[k],q[k+1]),n=len(q[k],q[k+1]),z=l[l.length-1];if(z&&Math.abs(ang(h-z.h))<20*D)z.len+=n;else l.push({i,h,len:n});}
+      let keep=l.filter(x=>x.len>=2);if(!keep.length)keep=[{i,h:bear(p[0],p[p.length-1]),len:Math.max(1,len(p[0],p[p.length-1]))}];
+      const o=[];for(const x of keep){const z=o[o.length-1];if(z&&Math.abs(ang(x.h-z.h))<20*D)z.len+=x.len;else o.push(x);}
+      out.push(...o);});
+    let s0=0;for(const l of out){l.s0=s0;s0+=l.len;const g=out.filter(x=>x.i===l.i);l.part=g.indexOf(l)+1;l.parts=g.length;}
+    return out;}
+  const turnTo=(a,b)=>{if(!b||b.h===null||a.h===null)return 0;const d=ang(b.h-a.h);return Math.abs(d)>TURN?d:0;};
+  const word=d=>Math.abs(d)>140*D?'turn around':d>0?'turn right':'turn left';
+  const cap=t=>t[0].toUpperCase()+t.slice(1);
+
+  /* ---------- phone sensors ---------- */
+  const O={ok:false,f:[0,1,0],r:[1,0,0],u:[0,0,1],b:0};      // camera direction, right and up of the screen in the sensor's own world (x, y flat, z up)
+  function onOri(e){if(e.alpha===null||e.beta===null||e.gamma===null)return;
+    const a=e.alpha*D,b=e.beta*D,g=e.gamma*D,o=((screen.orientation&&screen.orientation.angle!==undefined?screen.orientation.angle:window.orientation)||0)*D;
+    const cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(g),sG=Math.sin(g),co=Math.cos(o),so=Math.sin(o);
+    const X=[cA*cG-sA*sB*sG,cG*sA+cA*sB*sG,-cB*sG],Y=[-cB*sA,cA*cB,sB],Z=[cA*sG+cG*sA*sB,sA*sG-cA*cG*sB,cB*cG];
+    O.f=Z.map(v=>-v);O.u=Y.map((v,i)=>v*co+X[i]*so);O.r=X.map((v,i)=>v*co-Y[i]*so);
+    const w=Math.hypot(O.f[0],O.f[1])>.35?O.f:O.u;O.b=Math.atan2(w[0],w[1]);O.ok=true;}
+  const M={t:0,g:9.8,s:9.8,arm:true,last:0,row:0,seen:false};
+  function onMot(e){const a=e.accelerationIncludingGravity;if(!a||a.x===null)return;motion(Math.hypot(a.x,a.y,a.z),performance.now());}
+  function motion(m,t){ // a step is one clear up-down swing; three in a steady rhythm start the count
+    const dt=Math.min(.1,Math.max(.001,(t-M.t)/1000));M.t=t;M.seen=true;M.g+=(m-M.g)*(1-Math.exp(-dt/1));M.s+=(m-M.s)*(1-Math.exp(-dt/.06));const v=M.s-M.g;
+    if(v<0)M.arm=true;
+    if(M.arm&&v>.9){const gap=t-M.last;if(gap<280)return;M.arm=false;M.last=t;M.row=gap<1400?M.row+1:1;if(M.row===3)for(let i=0;i<3;i++)onStep();else if(M.row>3)onStep();}}
+
+  /* ---------- progress ---------- */
+  const head=()=>ang(O.b-A.off),leg=()=>A.legs[A.k];
+  function enter(k,p=0,same=false){A.k=Math.max(0,Math.min(A.legs.length-1,k));A.p=p;A.turn=A.wrong=A.over=0;if(!same){A.n=0;A.auto=true;}msg('');A.shown=leg().s0+p;card();}
+  // the whole straight stretch up to a corner; its length and the counted steps give the walker's own step length
+  function stretch(c){let j=A.k;while(j>0&&A.legs[j-1].h!==null&&!turnTo(A.legs[j-1],A.legs[j]))j--;return c.l.s0-A.legs[j].s0;}
+  function learn(c){const s=stretch(c);if(A.auto&&A.n>10&&s>8)A.stride=Math.max(.5,Math.min(.9,A.stride*.6+.4*s/A.n));}
+  // what comes next on the route: a corner, stairs, an exit or the end, and how far it is
+  function coming(k0=A.k){const l=A.legs[k0];let j=k0+1;for(;;j++){const n=A.legs[j];if(!n)return null;const d=turnTo(l,n);if(d||n.h===null||n.exit)return {j,l:n,d,m:n.s0-(A.legs[A.k].s0+A.p)};}}
+  function corner(k0){for(let j=k0+1;j<A.legs.length&&A.legs[j].h!==null;j++){const d=turnTo(A.legs[k0],A.legs[j]);if(d)return {j,d,l:A.legs[j],m:A.legs[j].s0-(A.legs[A.k].s0+A.p)};}return null;}
+  function onStep(){
+    if(!A||A.off===null||A.cal)return;const l=leg();A.steps++;if(l.h===null)return;
+    const h=head(),c=corner(A.k),c2=c&&corner(c.j),nx=A.legs[A.k+1],faces=x=>Math.abs(ang(h-x.l.h))<TURN;
+    let to=null;if(c&&faces(c)&&c.m<Math.max(6,.35*stretch(c)))to=c;else if(c2&&c2.m<9&&faces(c2)&&(turnTo(l,c2.l)||A.over>=6))to=c2; // c2: a short piece between two corners was missed
+    if(to){if(++A.turn>=(to.m>6?3:2)){if(to===c)learn(c);enter(to.j,Math.min(to.l.len,A.turn*A.stride));}return;}
+    A.turn=0;const r=Math.abs(ang(h-l.h));
+    if(r>120*D){if(++A.wrong===4)msg('You seem to be walking away from the arrow. Turn around, or press Fix direction.');return;}
+    if(r>65*D)return;
+    if(A.wrong){A.wrong=0;msg('');}
+    A.p+=A.stride;A.n++;const d=turnTo(l,nx),soon=nx&&nx.final?Math.min(3,l.len/2):0;
+    if(A.p>=l.len-soon){if(nx&&!d)enter(A.k+1,nx.h===null?0:Math.min(Math.max(0,A.p-l.len),nx.len),true);else{A.p=l.len;if(++A.over===12)msg('Did you pass the corner? Check the step, then press Next or Back.');}}
+    dist();}
+
+  /* ---------- screen ---------- */
+  const msg=t=>{$('ar-msg').textContent=t;};
+  function dist(){const l=leg();let t='';
+    if(l.vert)t=`On Floor ${A.steps_[l.i].floor}, press Next`;
+    else if(!l.final){const e=coming(),m=Math.max(0,e.m),w=e.d?word(e.d):e.l.final?'you arrive':e.l.vert?(/lift/i.test(A.steps_[e.l.i].title)?'take the lift':'take the stairs'):'go out through '+e.l.exit;
+      t=m<2?cap(w)+(e.d?' here':''):`${m<10?Math.round(m):Math.round(m/5)*5} m, then ${w}`;}
+    if($('ar-dist').textContent!==t)$('ar-dist').textContent=t;}
+  function card(){
+    const l=leg(),s=A.steps_[l.i];$('ar-cal').hidden=!A.cal;$('ar-card').hidden=A.cal;$('ar-dist').hidden=A.cal;
+    if(A.cal){const door=A.k===0&&A.p===0&&A.door;
+      $('ar-cal-t').textContent=door?`Stand in the doorway of room ${S.room}, with the room behind you. Hold the phone upright and look straight out of the door.`:`Stand still, hold the phone upright and look in the direction this step tells you to walk: “${s.text}”`;$('ar-ok').textContent=door?'I am looking straight out':'I am looking that way';return;}
+    $('ar-num').textContent=`Step ${l.i+1} of ${A.steps_.length}`+(l.parts>1?` · part ${l.part} of ${l.parts}`:'');$('ar-title').textContent=s.title;$('ar-text').textContent=s.text;
+    $('ar-warn').textContent=s.warn||'';$('ar-back').disabled=A.k===0;$('ar-next').textContent=l.final?'Finish 🏁':'Next →';dist();}
+  function calibrate(){ // the way the phone looks now is the known direction
+    if(!O.ok){msg('No motion data arrives from this device. Read the steps and press Next.');A.cal=false;card();return;}
+    const l=leg(),t=A.k===0&&A.p===0&&A.door?Math.atan2(A.door.nx,-A.door.nz):l.h;A.off=ang(O.b-t);A.cal=false;msg('');card();$('ar-next').focus({preventScroll:true});}
+  function askCal(){while(leg().h===null&&A.k<A.legs.length-1)A.k++;if(leg().h===null){A.cal=false;card();return;}A.cal=true;A.shown=leg().s0+A.p;card();$('ar-ok').focus({preventScroll:true});}
+
+  function spot(s){ // point of the route at length s, relative to the user (bearing-plane metres), with its direction
+    let k=A.k,x=0,y=0,q=A.shown;for(;;){const l=A.legs[k];if(!l||l.h===null)return null;const e=l.s0+l.len,to=Math.min(s,e),n=Math.max(0,to-Math.max(q,l.s0));x+=Math.sin(l.h)*n;y+=Math.cos(l.h)*n;if(s<=e)return [x,y,l.h];k++;}}
+  const poly=(g,p)=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();};
+  const CHEV=[[-.46,-.12],[0,.3],[.46,-.12],[.46,-.42],[0,0],[-.46,-.42]],BIG=[[0,1],[.72,.12],[.3,.12],[.3,-.9],[-.3,-.9],[-.3,.12],[-.72,.12]];
+  function paint(now){
+    if(!A)return;run=requestAnimationFrame(paint);const c=$('ar-cv'),v=$('ar-v'),W=c.clientWidth,H=c.clientHeight;if(!W||!H)return;const R=Math.min(2,window.devicePixelRatio||1);
+    if(c.width!==Math.round(W*R)||c.height!==Math.round(H*R)){c.width=Math.round(W*R);c.height=Math.round(H*R);}
+    const g=c.getContext('2d');g.setTransform(R,0,0,R,0,0);g.clearRect(0,0,W,H);const dt=Math.min(.1,(now-A.t)/1000||0);A.t=now;if(A.cal||A.off===null)return;
+    const l=leg(),want=l.s0+A.p;A.shown=prefs.rm?want:A.shown+(want-A.shown)*(1-Math.exp(-4*dt));if(l.final)return;
+    const F=(v.videoWidth?Math.max(v.videoWidth,v.videoHeight)*Math.max(W/v.videoWidth,H/v.videoHeight):Math.max(W,H))/2/Math.tan(33*D);
+    const cs=Math.cos(A.off),sn=Math.sin(A.off),pr=(x,y)=>{const X=x*cs+y*sn,Y=y*cs-x*sn,q=[X,Y,-EYE],z=q[0]*O.f[0]+q[1]*O.f[1]+q[2]*O.f[2];if(z<.3)return null;return [W/2+F*(q[0]*O.r[0]+q[1]*O.r[1]+q[2]*O.r[2])/z,H/2-F*(q[0]*O.u[0]+q[1]*O.u[1]+q[2]*O.u[2])/z];};
+    A.drawn=0;if(l.h!==null)for(let k=Math.floor((A.shown+10.8)/GAP);k*GAP>A.shown+.9;k--){const s=spot(k*GAP);if(!s)continue;const S1=Math.sin(s[2]),C1=Math.cos(s[2]),p=CHEV.map(([a,b])=>pr(s[0]+S1*b+C1*a,s[1]+C1*b-S1*a));if(p.some(q=>!q))continue;
+      g.globalAlpha=Math.max(.15,Math.min(1,1.25-(k*GAP-A.shown)/12));poly(g,p);g.fillStyle='#ffc53d';g.strokeStyle='#14233d';g.lineWidth=3;g.lineJoin='round';g.fill();g.stroke();A.drawn++;}
+    g.globalAlpha=1;
+    // large arrow: always on screen, turns with the phone
+    const e=l.vert?null:coming(),near=e&&e.d&&e.m<2,rel=l.vert?0:ang((near?e.l.h:l.h)-head());A.rel=rel;
+    const sz=Math.min(W,H)*.13,cx=W/2,cy=$('ar-dist').getBoundingClientRect().top-sz*(l.vert?1.15:.95)-6,ok=l.vert||Math.abs(rel)<22*D,cr=Math.cos(rel),sr=Math.sin(rel);
+    poly(g,BIG.map(([a,b])=>{if(l.vert)return [cx+a*sz,cy-b*l.vert*sz];const x=a*cr+b*sr,y=b*cr-a*sr,k=1/(1+y*.22);return [cx+x*sz*k*1.1,cy-y*sz*.68*k];}));
+    g.fillStyle=ok?'#2fae66':'#ffc53d';g.strokeStyle='#fff';g.lineWidth=8;g.lineJoin='round';g.stroke();g.strokeStyle='#14233d';g.lineWidth=3;g.stroke();g.fill();
+    const w=l.vert?(l.vert>0?'Go up':'Go down'):ok?'Go this way':cap(word(rel));if($('ar-dir').textContent!==w)$('ar-dir').textContent=w;}
+
+  /* ---------- open, close ---------- */
+  async function camera(a){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return 'The camera needs an https:// address. The arrows work without it.';
+    try{const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
+      if(A!==a){st.getTracks().forEach(t=>t.stop());return '';}
+      if(a.stream)a.stream.getTracks().forEach(t=>t.stop());a.stream=st;$('ar-v').srcObject=st;await $('ar-v').play().catch(()=>{});return '';}
+    catch(e){return 'The camera is not available or not allowed. The arrows work without it.';}}
+  async function awake(a){try{if(navigator.wakeLock){const w=await navigator.wakeLock.request('screen');if(A===a)a.lock=w;else w.release().catch(()=>{});}}catch(e){}}
+  async function open(){ // called directly from a tap: iPhone asks for the sensors only then
+    if(A)return;const ask=[window.DeviceOrientationEvent,window.DeviceMotionEvent].map(E=>E&&E.requestPermission?E.requestPermission().catch(()=>'denied'):E?'granted':'denied');
+    stopAuto();if(S.screen==='start')start();if(S.screen!=='route'){return;}
+    const r=ROOM[S.room],door=r.point?null:r.r.door,legs=legsOf(S.steps,door),a=A={steps_:S.steps,legs,door,k:0,p:0,off:null,cal:false,stride:.7,steps:0,n:0,turn:0,wrong:0,over:0,auto:true,shown:0,t:0,from:document.activeElement,stream:null,lock:null};
+    A.k=Math.max(0,legs.findIndex(l=>l.i>=S.i));O.ok=false;Object.assign(M,{row:0,last:0,seen:false});if(G3)G3.pause(true);
+    for(const e of document.querySelectorAll('.top,.app'))e.inert=true;$('ar').hidden=false;$('ar-dir').textContent='';msg('');askCal();run=requestAnimationFrame(paint);
+    addEventListener('deviceorientation',onOri);addEventListener('devicemotion',onMot);awake(a);
+    const p=await Promise.all(ask);if(A!==a)return;const m=[];
+    if(p[0]!=='granted'&&!O.ok)m.push('Motion access was not allowed, so the arrows cannot turn with you.');else if(p[1]!=='granted'&&!M.seen)m.push('Steps cannot be counted. Press Next as you go.');
+    const cm=await camera(a);if(A!==a)return;if(cm)m.push(cm);if(m.length)msg(m.join(' '));
+    setTimeout(()=>{if(A!==a||m.length)return;if(!O.ok)msg('No motion data arrives from this device. Try it on a phone.');else if(!M.seen)msg('Steps cannot be counted on this device. Press Next as you go.');},2500);}
+  function close(done){if(!A)return;const a=A,i=a.cal&&a.k===0?S.i:leg().i;A=null;cancelAnimationFrame(run);removeEventListener('deviceorientation',onOri);removeEventListener('devicemotion',onMot);
+    if(a.stream)a.stream.getTracks().forEach(t=>t.stop());$('ar-v').srcObject=null;if(a.lock)a.lock.release().catch(()=>{});
+    for(const e of document.querySelectorAll('.top,.app'))e.inert=false;$('ar').hidden=true;if(G3)G3.pause(false);if(i!==S.i)goTo(i);if(done===true)finish();else if(a.from&&a.from.isConnected)a.from.focus({preventScroll:true});}
+  const next=()=>{if(leg().final)close(true);else{enter(A.k+1);A.auto=false;}},back=()=>{enter(A.k-1);A.auto=false;};
+  $('ar-ok').onclick=calibrate;$('ar-next').onclick=next;$('ar-back').onclick=back;$('ar-fix').onclick=askCal;$('ar-x').onclick=()=>close();$('b-ar').onclick=open;
+  $('x-ar').onclick=()=>{if(S.screen!=='route'&&!ROOM[$('room').value.trim().toUpperCase()]){xMsg('Choose your room and your destination first, then start AR.');return;}$('xr').hidden=true;open();};
+  // the sensors may start from a new zero after the screen was off
+  document.addEventListener('visibilitychange',()=>{if(!A||document.hidden)return;const a=A;awake(a);const t=a.stream&&a.stream.getVideoTracks()[0];if(!t||t.readyState==='ended')camera(a);else $('ar-v').play().catch(()=>{});if(a.off!==null)askCal();});
+  return {open,close,get a(){return A;},O,motion,onOri,legsOf,on:()=>!!A,head};
+})();
+window.__fq.AR=AR;
 
 })();
 </script>
