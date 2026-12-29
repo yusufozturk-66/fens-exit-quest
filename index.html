@@ -166,6 +166,15 @@ details summary{cursor:pointer;font-weight:600;min-height:34px;display:flex;alig
   <button class="btn primary" id="b-close" type="button">Done</button>
 </div></div>
 
+<div class="overlay" id="go-vr" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="gv-t" style="text-align:center">
+  <h1 id="gv-t">🥽 Sabancı University in VR</h1>
+  <p id="gv-tip" style="margin:.3rem 0 1rem"></p>
+  <button class="btn primary wide" id="gv-go" type="button" style="min-height:76px;font-size:1.45rem" disabled>🥽 Enter VR</button>
+  <button class="btn wide" id="gv-360" type="button" style="margin-top:.6rem;min-height:56px" hidden>📱 No viewer? Look around in 360°</button>
+  <p class="err" id="gv-msg" role="alert"></p>
+  <button class="btn" id="gv-x" type="button" style="margin-top:.8rem">Open the normal page</button>
+</div></div>
+
 <div class="overlay" id="xr" hidden><div class="dialog xrd" role="dialog" aria-modal="true" aria-labelledby="xr-t">
   <h2 id="xr-t">🥽 Enter the campus in XR</h2>
   <p class="small" id="x-tip" style="margin:.2rem 0 .8rem"></p>
@@ -1763,7 +1772,7 @@ try{
 function hint(t){
   let h='';
   if(!G3)h='<b>3D view is not available</b>This page needs WebGL and an internet connection to load the 3D library. The text directions work without it.';
-  else if(G3.gyro.on&&(S.mode==='walk'||S.mode==='explore'))h=S.mode==='walk'?'<b>360° look around</b>Move the phone to look around. Next → walks the next part.':`<b>${esc(t||'360° look around')}</b>Move the phone to look around, use the arrows to walk.`;
+  else if(G3.gyro.on&&(S.mode==='walk'||S.mode==='explore'))h=S.mode==='walk'?'<b>360° look around</b>Move the phone to look around. Next → walks the next part.':`<b>${esc(t||'360° look around')}</b>Move the phone to look around, use the joystick to walk.`;
   else if(S.mode==='explore')h=`<b>${esc(t||'')}</b>${matchMedia('(pointer:coarse)').matches?'Joystick to walk, drag the picture to look around.':'W A S D or arrow keys to move, drag to look, Shift to run.'}`;
   else if(S.mode==='walk')h='<b>First-person walk</b>Next → walks the next part. Drag to look around.';
   else if(S.screen==='start')h=G3.st.view==='campus'?'<b>Sabancı University campus</b>Drag to turn, scroll to zoom. Click FENS or a floor button to look inside.':`<b>${FNAME[G3.st.view]}</b>Click a room to start from there.`;
@@ -1849,7 +1858,7 @@ async function xrInfo(){
   $('x-cb').disabled=!G3;$('x-360').disabled=!G3;$('x-360').textContent=G3&&G3.gyro.on?'Turn off':'Turn on';
   const r=$('room').value.trim().toUpperCase();$('x-tip').textContent=S.screen==='route'?`Your route ${S.room} → ${DEST[S.dest].name} will be shown.`:ROOM[r]?`The route ${r} → ${DEST[S.dest].name} will start.`:'No room chosen yet, so you will walk freely. Choose a room and a destination first to follow a route.';
 }
-const xMsg=t=>{$('x-msg').textContent=t||'';};
+const xMsg=t=>{$('x-msg').textContent=$('gv-msg').textContent=t||'';};
 let xF=null;const openX=()=>{xF=document.activeElement;xMsg();$('xr').hidden=false;xrInfo();$('x-close').focus();},closeX=()=>{$('xr').hidden=true;if(xF)xF.focus();};
 function immReady(){stopAuto();if(S.screen==='start'&&ROOM[$('room').value.trim().toUpperCase()])start();
   if(S.screen==='route'){if(S.mode!=='walk'){S.mode='walk';G3.setMode('walk');}}else if(S.mode!=='explore')setMode('explore');tabs();hint();}
@@ -1869,7 +1878,16 @@ async function toggle360(){if(G3.gyro.on){G3.sensors(false);xrInfo();tabs();hint
   $('xr').hidden=true;immReady();}
 $('b-xr').onclick=openX;$('x-close').onclick=closeX;$('x-vr').onclick=startVR;$('x-cb').onclick=startCB;$('x-360').onclick=toggle360;$('cb-exit').onclick=()=>G3.cardboard(false);$('b-360').onclick=()=>{G3.sensors(false);tabs();hint();};
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&G3&&G3.imm()==='cb')G3.cardboard(false);});
-if(navigator.xr&&navigator.xr.addEventListener)navigator.xr.addEventListener('devicechange',()=>{if(!$('xr').hidden)xrInfo();});
+if(navigator.xr&&navigator.xr.addEventListener)navigator.xr.addEventListener('devicechange',()=>{if(!$('xr').hidden)xrInfo();if(!$('go-vr').hidden)gate();});
+/* link with ?vr (QR code): one big button into VR. Browsers never start VR without a press, so one press stays */
+async function gate(){await xrInfo();const ph=!vrOK&&touch();$('gv-go').disabled=!G3||!(vrOK||ph);$('gv-360').hidden=!ph||!G3;
+  $('gv-tip').textContent=!G3?'The 3D view is not available on this device.':vrOK?'Press the button to step onto the campus. Left stick: walk, right stick: turn.':ph?'Press the button and put the phone in a cardboard viewer. Hold the screen to walk.':'Open this link in the browser of a VR headset (Meta Quest) or on a phone.';}
+const spot=()=>{if(G3&&S.screen==='start'&&!$('room').value.trim()){setMode('explore');Object.assign(G3.me,{x:4,y:0,z:-62,f:'G',c:-1,lab:0,yaw:Math.PI/2,pitch:0});}};   // on the wide path, facing the rainbow stairs
+const gateEnd=()=>{if(G3&&(G3.imm()||G3.gyro.on))$('go-vr').hidden=true;};
+$('gv-go').onclick=async()=>{spot();await (vrOK?startVR():startCB());gateEnd();gate();};
+$('gv-360').onclick=async()=>{spot();await toggle360();gateEnd();};
+$('gv-x').onclick=()=>{$('go-vr').hidden=true;$('t-start').focus();};
+if(/[?&#]vr\b/i.test(location.search+location.hash)){$('go-vr').hidden=false;gate().then(()=>{if(!$('gv-go').disabled)$('gv-go').focus();});}
 
 document.addEventListener('keydown',e=>{if(AR.on()){if(e.key==='Escape')AR.close();return;}
   if(G3&&G3.imm()==='cb'){if(e.key==='Escape')G3.cardboard(false);return;}
