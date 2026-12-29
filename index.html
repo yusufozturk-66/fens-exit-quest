@@ -67,9 +67,10 @@ details summary{cursor:pointer;font-weight:600;min-height:34px;display:flex;alig
 .overlay{position:fixed;inset:0;background:rgba(10,15,30,.55);display:grid;place-items:center;padding:1rem;z-index:20}
 .dialog{background:var(--surface);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;padding:1.2rem 1.4rem;width:min(460px,100%)}
 .tsz{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.6rem}
-#pad{position:absolute;left:50%;transform:translateX(-50%);bottom:1rem;display:none;grid-template-columns:repeat(3,54px);gap:5px;z-index:3}
-#pad button{height:54px;font-size:1.3rem;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);touch-action:none;user-select:none}
-@media (pointer:coarse){.exploring #pad{display:grid}.exploring .hint{bottom:auto;top:4.3rem}}
+#pad{position:absolute;right:max(1rem,env(safe-area-inset-right));bottom:max(1rem,env(safe-area-inset-bottom));width:128px;height:128px;box-sizing:border-box;border-radius:50%;display:none;z-index:3;background:color-mix(in srgb,var(--surface) 62%,transparent);border:2px solid var(--primary);box-shadow:0 2px 12px rgba(20,30,50,.28);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:grab}
+#pad i{position:absolute;width:0;height:0;border:7px solid transparent;pointer-events:none}#pad .u{left:55px;top:1px;border-bottom-color:var(--primary)}#pad .d{left:55px;bottom:1px;border-top-color:var(--primary)}#pad .l{top:55px;left:1px;border-right-color:var(--primary)}#pad .r{top:55px;right:1px;border-left-color:var(--primary)}
+#knob{position:absolute;left:33px;top:33px;width:58px;height:58px;box-sizing:border-box;border-radius:50%;background:var(--primary);border:3px solid var(--surface);box-shadow:0 2px 8px rgba(20,30,50,.4);pointer-events:none;transition:transform .12s}#pad.on #knob{transition:none}
+@media (pointer:coarse){.exploring #pad{display:block}.exploring .hint{bottom:auto;top:4.3rem}}
 #lift{position:absolute;left:50%;top:4.6rem;transform:translateX(-50%);z-index:3;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:.5rem .7rem;text-align:center}
 .dialog{max-height:100%;overflow:auto}.xrd{width:min(540px,100%)}.xo{display:flex;gap:.8rem;align-items:center;justify-content:space-between;border:1.5px solid var(--line);border-radius:11px;padding:.6rem .75rem;margin-bottom:.5rem}.xo b{display:block}.xo span{font-size:.86rem;color:var(--muted)}.xo .btn{flex:none}
 #cb-exit,#cb-msg{display:none}
@@ -151,7 +152,7 @@ details summary{cursor:pointer;font-weight:600;min-height:34px;display:flex;alig
   <div class="ov r" id="floors"><div class="seg col" role="group" aria-label="Floor shown" id="ftabs"></div></div>
   <div class="hint" id="hint" role="status"></div>
   <div id="lift" hidden><div class="small muted">Lift: choose a floor</div><div class="seg" id="lift-b"></div></div>
-  <div id="pad" aria-label="Movement"><span></span><button type="button" data-p="0,1" aria-label="Forward">▲</button><span></span><button type="button" data-p="-1,0" aria-label="Turn left">◀</button><button type="button" data-p="0,-1" aria-label="Backward">▼</button><button type="button" data-p="1,0" aria-label="Turn right">▶</button></div>
+  <div id="pad" role="group" aria-label="Joystick: push up or down to walk, left or right to turn"><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i><div id="knob"></div></div>
   <button type="button" id="cb-exit" aria-label="Leave cardboard view">✕</button><div id="cb-msg" role="status"></div>
 </div>
 </main>
@@ -1635,7 +1636,7 @@ function update(dt,now){
   else if(imm)immStep(dt);
   else if(st.mode==='walk'&&st.steps){const s=st.steps[st.i],q=st.t*s.d[s.d.length-1],p=eyeAt(s,q);let a=ahead(q,2.2);if(Math.hypot(a[0]-p[0],a[2]-p[2])<=.3&&s.pts.length>1){const b=at(s,q-1);a=[2*p[0]-b[0],p[1],2*p[2]-b[2]];}if(Math.hypot(a[0]-p[0],a[2]-p[2])>.3){const y=Math.atan2(a[0]-p[0],a[2]-p[2]),d=angd(head.yaw,y);if(Math.abs(d)>.002){need=true;head.yaw+=d*(1-Math.exp(-3.4*dt));}head.pitch=damp(head.pitch,Math.max(-.4,Math.min(.35,(a[1]-p[1])/2.6)),3,dt);}
     if(!ptr.size&&st.play){head.oy=damp(head.oy,0,1.2,dt);head.op=damp(head.op,0,1.2,dt);}look(p[0],p[1]+1.65,p[2],head.yaw+head.oy,head.pitch+head.op-.05);if(gyro.on)need=true;}
-  else if(st.mode==='explore'){const f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)+pad[1],r=(keys.has('d')?1:0)-(keys.has('a')?1:0),tr=(keys.has('arrowleft')?1:0)-(keys.has('arrowright')?1:0)-pad[0];if(tr){me.yaw+=tr*1.9*dt;need=true;}
+  else if(st.mode==='explore'){const f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)+pad[1],r=(keys.has('d')?1:0)-(keys.has('a')?1:0)+(gyro.on?pad[0]:0),tr=(keys.has('arrowleft')?1:0)-(keys.has('arrowright')?1:0)-(gyro.on?0:pad[0]);if(tr){me.yaw+=tr*1.9*dt;need=true;}
     if(f||r){const v=(keys.has('shift')?8:me.lab===0?5.5:3.4)*dt,gz=me.yaw+(gyro.on?gyro.rel:0),sx=Math.sin(gz),sz=Math.cos(gz),n=Math.ceil(v/.12),mx=(sx*f-sz*r)*v/n,mz=(sz*f+sx*r)*v/n;for(let i=0;i<n;i++){if(!tryMove(me.x+mx,me.z+mz)){tryMove(me.x+mx,me.z)||tryMove(me.x,me.z+mz);}}need=true;}
     st.pos=[me.x,me.y,me.z];if(gyro.on)need=true;look(me.x,me.y+1.65,me.z,me.yaw,me.pitch);lblG.visible=me.lab===0;const h=where();if(h!==hud){hud=h;cb.hud&&cb.hud(h,F[me.f].rooms[me.lab]&&F[me.f].rooms[me.lab].type==='lift');}}
   liftDoors(dt);
@@ -1747,7 +1748,7 @@ function hint(t){
   let h='';
   if(!G3)h='<b>3D view is not available</b>This page needs WebGL and an internet connection to load the 3D library. The text directions work without it.';
   else if(G3.gyro.on&&(S.mode==='walk'||S.mode==='explore'))h=S.mode==='walk'?'<b>360° look around</b>Move the phone to look around. Next → walks the next part.':`<b>${esc(t||'360° look around')}</b>Move the phone to look around, use the arrows to walk.`;
-  else if(S.mode==='explore')h=`<b>${esc(t||'')}</b>${matchMedia('(pointer:coarse)').matches?'Use the arrows to move, drag to look around.':'W A S D or arrow keys to move, drag to look, Shift to run.'}`;
+  else if(S.mode==='explore')h=`<b>${esc(t||'')}</b>${matchMedia('(pointer:coarse)').matches?'Joystick to walk, drag the picture to look around.':'W A S D or arrow keys to move, drag to look, Shift to run.'}`;
   else if(S.mode==='walk')h='<b>First-person walk</b>Next → walks the next part. Drag to look around.';
   else if(S.screen==='start')h=G3.st.view==='campus'?'<b>Sabancı University campus</b>Drag to turn, scroll to zoom. Click FENS or a floor button to look inside.':`<b>${FNAME[G3.st.view]}</b>Click a room to start from there.`;
   else h=`<b>${G3.st.view==='campus'?'Campus':FNAME[G3.st.view]}</b>Drag to turn, scroll to zoom, Shift + drag to move.`;
@@ -1760,7 +1761,7 @@ function tabs(){
   $('floors').hidden=S.mode!=='map'||!G3;
   document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===S.mode)));
   $('m-walk').hidden=$('m-text').hidden=S.screen!=='route';$('textbox').hidden=S.mode!=='text';$('hint').hidden=S.mode==='text'&&!!G3;
-  document.body.classList.toggle('exploring',S.mode==='explore');$('b-360').hidden=!(G3&&G3.gyro.on);if(S.mode!=='explore')$('lift').hidden=true;
+  document.body.classList.toggle('exploring',S.mode==='explore');if(S.mode!=='explore')joyReset();$('b-360').hidden=!(G3&&G3.gyro.on);if(S.mode!=='explore')$('lift').hidden=true;
 }
 function view(f){if(!G3)return;if(S.screen==='start')G3.overview(f);else G3.setView(f);tabs();hint();}
 function setMode(m){S.mode=m;if(m!=='map'&&m!=='walk')stopAuto();if(G3&&m!=='text'){if(m==='explore'&&S.screen==='start'&&ROOM[$('room').value.trim().toUpperCase()])G3.preview($('room').value.trim().toUpperCase(),S.dest);G3.setMode(m);}tabs();hint();if(m==='explore'&&document.activeElement&&/input/i.test(document.activeElement.tagName))document.activeElement.blur();}
@@ -1810,7 +1811,15 @@ $('ftabs').onclick=e=>{const b=e.target.closest('button');if(b)view(b.dataset.f)
 $('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m);};
 for(const id of ['steplist','steplist2'])$(id).onclick=e=>{const b=e.target.closest('button');if(b){stopAuto();goTo(+b.dataset.k);}};
 $('lift-b').innerHTML=FLOORS.map(f=>`<button type="button" data-f="${f}">${f}</button>`).join('');$('lift-b').onclick=e=>{const b=e.target.closest('button');if(b)G3.liftTo(b.dataset.f);};
-document.querySelectorAll('#pad button').forEach(b=>{const p=b.dataset.p.split(',').map(Number);b.onpointerdown=e=>{e.preventDefault();G3.pad(...p);};b.onpointerup=b.onpointercancel=b.onpointerleave=()=>G3.pad(0,0);});
+/* joystick for touch screens: the further it is pushed, the faster you go */
+const joyReset=(()=>{const el=$('pad'),kn=$('knob'),R=42;let id=null;
+  const put=(x,y)=>{kn.style.transform=`translate(${x}px,${y}px)`;},soft=v=>{const a=Math.abs(v);return a<.14?0:Math.sign(v)*((a-.14)/.86)**1.4;};
+  const move=e=>{const b=el.getBoundingClientRect();let x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2;const l=Math.hypot(x,y);if(l>R){x*=R/l;y*=R/l;}put(x,y);G3.pad(soft(x/R),-soft(y/R));};
+  const end=()=>{id=null;el.classList.remove('on');put(0,0);if(G3)G3.pad(0,0);};
+  el.onpointerdown=e=>{if(id!==null||!G3)return;e.preventDefault();id=e.pointerId;try{el.setPointerCapture(id);}catch(_){}el.classList.add('on');move(e);};
+  el.onpointermove=e=>{if(e.pointerId===id)move(e);};el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{if(e.pointerId===id)end();};
+  el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});el.oncontextmenu=e=>e.preventDefault();addEventListener('blur',end);document.addEventListener('visibilitychange',end);
+  return end;})();
 document.querySelectorAll('input[name=ts]').forEach(x=>x.onchange=()=>{prefs.textSize=x.value;save();});$('o-rm').onchange=e=>{prefs.rm=e.target.checked;save();};$('o-hc').onchange=e=>{prefs.hc=e.target.checked;save();};
 /* ---------- XR: headset, cardboard viewer, phone sensors ---------- */
 const touch=()=>matchMedia('(pointer:coarse)').matches;let vrOK=false,lock=null;
