@@ -175,6 +175,19 @@ details summary{cursor:pointer;font-weight:600;min-height:34px;display:flex;alig
   <button class="btn" id="gv-x" type="button" style="margin-top:.8rem">Open the normal page</button>
 </div></div>
 
+<div class="overlay" id="go-ar" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="ga-t">
+  <h1 id="ga-t" style="text-align:center">📷 Find your way in AR</h1>
+  <p id="ga-tip" style="margin:.3rem 0 .9rem;text-align:center"></p>
+  <label class="field small" for="ga-room">Your room in FENS</label>
+  <input type="text" id="ga-room" list="rooms" autocomplete="off" spellcheck="false" value="1054">
+  <label class="field small" for="ga-dest" style="margin-top:.6rem">Where to</label>
+  <select id="ga-dest" style="font:inherit;font-size:max(16px,1rem);width:100%;min-height:44px;padding:.45rem .6rem;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)"></select>
+  <p class="err" id="ga-msg" role="alert"></p>
+  <button class="btn primary wide" id="ga-go" type="button" style="min-height:76px;font-size:1.45rem;margin-top:.9rem">📷 Start AR</button>
+  <p class="small muted" style="margin:.6rem 0 0;text-align:center">Allow motion and camera when the phone asks. The picture stays on your phone.</p>
+  <div style="text-align:center"><button class="btn" id="ga-x" type="button" style="margin-top:.8rem">Open the normal page</button></div>
+</div></div>
+
 <div class="overlay" id="xr" hidden><div class="dialog xrd" role="dialog" aria-modal="true" aria-labelledby="xr-t">
   <h2 id="xr-t">🥽 Enter the campus in XR</h2>
   <p class="small" id="x-tip" style="margin:.2rem 0 .8rem"></p>
@@ -1888,6 +1901,14 @@ $('gv-go').onclick=async()=>{spot();await (vrOK?startVR():startCB());gateEnd();g
 $('gv-360').onclick=async()=>{spot();await toggle360();gateEnd();};
 $('gv-x').onclick=()=>{$('go-vr').hidden=true;$('t-start').focus();};
 if(/[?&#]vr\b/i.test(location.search+location.hash)){$('go-vr').hidden=false;gate().then(()=>{if(!$('gv-go').disabled)$('gv-go').focus();});}
+
+/* link with ?ar (QR code): room and destination are filled in, one press opens the camera with the arrows */
+$('ga-dest').innerHTML=Object.entries(DEST).map(([k,d])=>`<option value="${k}">${esc(d.name)}</option>`).join('');
+$('ga-go').onclick=()=>{const r=$('ga-room').value.trim().toUpperCase();if(!ROOM[r]){$('ga-msg').textContent=r?`We don't know room “${r}”. Pick one from the list.`:'Please enter the room you are in.';$('ga-room').focus();return;}
+  $('ga-msg').textContent='';$('room').value=r;S.dest=$('ga-dest').value;renderDests();$('go-ar').hidden=true;AR.open();};   // no waiting before open(): iPhone asks for the sensors only right after a press
+$('ga-x').onclick=()=>{$('go-ar').hidden=true;$('t-start').focus();};
+if(/[?&#]ar\b/i.test(location.search+location.hash)){$('go-ar').hidden=false;$('ga-go').disabled=!touch();
+  $('ga-tip').textContent=touch()?'Arrows on the real floor lead you from your room to another building. Press the button to start.':'AR needs a phone. Scan the QR code or open this link on your phone.';}
 
 document.addEventListener('keydown',e=>{if(AR.on()){if(e.key==='Escape')AR.close();return;}
   if(G3&&G3.imm()==='cb'){if(e.key==='Escape')G3.cardboard(false);return;}
