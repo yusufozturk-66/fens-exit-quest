@@ -74,6 +74,8 @@ details summary{cursor:pointer;font-weight:600;min-height:34px;display:flex;alig
 #lift{position:absolute;left:50%;top:4.6rem;transform:translateX(-50%);z-index:3;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:.5rem .7rem;text-align:center}
 .dialog{max-height:100%;overflow:auto}.xrd{width:min(540px,100%)}.xo{display:flex;gap:.8rem;align-items:center;justify-content:space-between;border:1.5px solid var(--line);border-radius:11px;padding:.6rem .75rem;margin-bottom:.5rem}.xo b{display:block}.xo span{font-size:.86rem;color:var(--muted)}.xo .btn{flex:none}
 #cb-exit,#cb-msg{display:none}
+.live{font-weight:650;margin:.6rem 0 0}.live:empty{display:none}#w-bar{position:absolute;left:.8rem;right:.8rem;top:.8rem;z-index:3;display:flex;gap:.8rem;align-items:center;justify-content:space-between;pointer-events:none}#w-info{background:rgba(13,28,52,.88);color:#fff;font-weight:650;border-radius:10px;padding:.5rem .9rem}#w-info:empty{visibility:hidden}#w-x{pointer-events:auto;flex:none}
+.watching .stage{position:fixed;inset:0;z-index:30}.watching .stage>.ov,.watching .stage>.hint,.watching #pad,.watching #lift,.watching #textbox{display:none!important}
 .cb .stage{position:fixed;inset:0;z-index:30;background:#000}.cb .stage>.ov,.cb .stage>.hint,.cb #pad,.cb #lift,.cb #textbox{display:none!important}
 .cb #gl canvas{touch-action:none}.cb .stage{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}@media(orientation:portrait){.cb .stage::before{content:"↻ Turn the phone sideways";position:absolute;left:0;right:0;top:42%;z-index:4;padding:.7rem;background:rgba(0,0,0,.8);color:#fff;font-size:1.15rem;font-weight:700;text-align:center;pointer-events:none}}.cb .stage::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#000;pointer-events:none}
 .cb #cb-exit{display:block;position:absolute;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));z-index:3;width:44px;height:44px;border-radius:50%;border:1.5px solid #fff;background:rgba(0,0,0,.6);color:#fff;font-size:1.1rem;cursor:pointer}
@@ -153,6 +155,7 @@ details summary{cursor:pointer;font-weight:600;min-height:34px;display:flex;alig
   <div class="hint" id="hint" role="status"></div>
   <div id="lift" hidden><div class="small muted">Lift: choose a floor</div><div class="seg" id="lift-b"></div></div>
   <div id="pad" role="group" aria-label="Joystick: push up or down to walk, left or right to turn"><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i><div id="knob"></div></div>
+  <div id="w-bar" hidden><span id="w-info" role="status"></span><button class="btn" id="w-x" type="button">Stop watching</button></div>
   <button type="button" id="cb-exit" aria-label="Leave cardboard view">✕</button><div id="cb-msg" role="status"></div>
 </div>
 </main>
@@ -171,8 +174,21 @@ details summary{cursor:pointer;font-weight:600;min-height:34px;display:flex;alig
   <p id="gv-tip" style="margin:.3rem 0 1rem"></p>
   <button class="btn primary wide" id="gv-go" type="button" style="min-height:76px;font-size:1.45rem" disabled>🥽 Enter VR</button>
   <button class="btn wide" id="gv-360" type="button" style="margin-top:.6rem;min-height:56px" hidden>📱 No viewer? Look around in 360°</button>
+  <button class="btn wide" id="gv-cast" type="button" style="margin-top:.6rem;min-height:56px" hidden>📺 Show it on a computer</button>
+  <button class="btn wide" id="gv-watch" type="button" style="margin-top:.6rem;min-height:56px" hidden>📺 Watch a headset on this computer</button>
+  <p id="gv-code" class="live" role="status"></p>
   <p class="err" id="gv-msg" role="alert"></p>
   <button class="btn" id="gv-x" type="button" style="margin-top:.8rem">Open the normal page</button>
+</div></div>
+
+<div class="overlay" id="go-watch" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="w-t" style="text-align:center">
+  <h1 id="w-t">📺 Watch the headset live</h1>
+  <p id="w-tip" style="margin:.3rem 0 .9rem">On the headset press <b>Show it on a computer</b>. Type the code from the headset here.</p>
+  <label class="sr" for="w-code">Code from the headset</label>
+  <input type="text" id="w-code" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000" style="font-size:2.2rem;letter-spacing:.35em;text-align:center;font-weight:700">
+  <p class="err" id="w-msg" role="alert"></p>
+  <button class="btn primary wide" id="w-go" type="button" style="min-height:64px;font-size:1.3rem;margin-top:.8rem">Watch</button>
+  <button class="btn" id="w-close" type="button" style="margin-top:.8rem">Open the normal page</button>
 </div></div>
 
 <div class="overlay" id="go-ar" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="ga-t">
@@ -195,6 +211,8 @@ details summary{cursor:pointer;font-weight:600;min-height:34px;display:flex;alig
   <div class="xo"><div><b>Phone in a cardboard viewer</b><span>Split screen for both eyes. Hold the screen or the viewer button to walk.</span></div><button class="btn" id="x-cb" type="button">Start</button></div>
   <div class="xo"><div><b>360° with the phone</b><span>Move the phone and the view turns with you. No viewer needed.</span></div><button class="btn" id="x-360" type="button">Turn on</button></div>
   <div class="xo"><div><b>AR with the camera</b><span>Arrows on the real floor. They move on as you walk. The picture stays on your phone.</span></div><button class="btn" id="x-ar" type="button">Start</button></div>
+  <div class="xo"><div><b>Live view on a computer</b><span>The headset shows a code. Type it on the computer to see what the headset sees. Only the position in the model is sent.</span></div><div style="display:grid;gap:.35rem;flex:none"><button class="btn" id="x-cast" type="button">Get a code</button><button class="btn" id="x-watch" type="button">Watch</button></div></div>
+  <p id="x-code" class="live" role="status"></p>
   <p class="err" id="x-msg" role="alert"></p>
   <p class="small muted">Sit down or keep some free space around you. Stop if you feel dizzy. Reduced motion in Settings replaces gliding with short jumps.</p>
   <button class="btn" id="x-close" type="button">Close</button>
@@ -1649,11 +1667,12 @@ function pick(e){const b=el.getBoundingClientRect(),rc=new T.Raycaster();rc.setF
   else{const q=new T.Vector3();if(rc.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-6),q)){for(const [k,p] of Object.entries(BT))if(Math.hypot(q.x-p[0],q.z-p[2])<30){cb.dest&&cb.dest(k);return;}if(Math.abs(q.x)<38&&Math.abs(q.z)<38)cb.fens&&cb.fens();}}}
 
 /* ---------- loop ---------- */
-let W0=0,H0=0;function size(){if(renderer.xr.isPresenting)return true;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return false;if(w!==W0||h!==H0){W0=w;H0=h;renderer.setSize(w,h,false);el.style.width='100%';el.style.height='100%';cam.aspect=w/h;cam.fov=imm==='cb'?74:w<h?62:50;cam.updateProjectionMatrix();need=true;}return true;}
+let W0=0,H0=0;function size(){if(renderer.xr.isPresenting)return true;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return false;if(w!==W0||h!==H0){W0=w;H0=h;renderer.setSize(w,h,false);el.style.width='100%';el.style.height='100%';cam.aspect=w/h;cam.fov=imm==='cb'||wat.on?74:w<h?62:50;cam.updateProjectionMatrix();need=true;}return true;}
 let last=0,hud='';
 function update(dt,now){
   if(st.steps&&st.play&&st.mode!=='explore'){const s=st.steps[st.i],len=s.d[s.d.length-1];st.t=Math.min(1,st.t+dt/st.dur);const p=at(s,st.t*len),a=ahead(st.t*len,1.6);place(p,Math.hypot(a[0]-p[0],a[2]-p[2])>.05?Math.atan2(a[0]-p[0],a[2]-p[2]):undefined);need=true;if(st.t>=1){st.play=false;cb.stepEnd&&cb.stepEnd(st.i);}}
-  if(st.mode==='map'){if(st.spin&&!ptr.size&&!st.rm)goal.th+=dt*.045;const k=4;const m=orb.t.distanceTo(goal.t)+Math.abs(orb.r-goal.r)*.2+Math.abs(orb.th-goal.th)*20+Math.abs(orb.ph-goal.ph)*20;if(m>.02){need=true;orb.t.x=damp(orb.t.x,goal.t.x,k,dt);orb.t.y=damp(orb.t.y,goal.t.y,k,dt);orb.t.z=damp(orb.t.z,goal.t.z,k,dt);orb.r=damp(orb.r,goal.r,k,dt);orb.th=damp(orb.th,goal.th,k,dt);orb.ph=damp(orb.ph,goal.ph,k,dt);}
+  if(wat.on)watchStep(dt);
+  else if(st.mode==='map'){if(st.spin&&!ptr.size&&!st.rm)goal.th+=dt*.045;const k=4;const m=orb.t.distanceTo(goal.t)+Math.abs(orb.r-goal.r)*.2+Math.abs(orb.th-goal.th)*20+Math.abs(orb.ph-goal.ph)*20;if(m>.02){need=true;orb.t.x=damp(orb.t.x,goal.t.x,k,dt);orb.t.y=damp(orb.t.y,goal.t.y,k,dt);orb.t.z=damp(orb.t.z,goal.t.z,k,dt);orb.r=damp(orb.r,goal.r,k,dt);orb.th=damp(orb.th,goal.th,k,dt);orb.ph=damp(orb.ph,goal.ph,k,dt);}
     const s=Math.sin(orb.ph);cam.position.set(orb.t.x+orb.r*s*Math.sin(orb.th),orb.t.y+orb.r*Math.cos(orb.ph),orb.t.z+orb.r*s*Math.cos(orb.th));cam.lookAt(orb.t);}
   else if(imm)immStep(dt);
   else if(st.mode==='walk'&&st.steps){const s=st.steps[st.i],q=st.t*s.d[s.d.length-1],p=eyeAt(s,q);let a=ahead(q,2.2);if(Math.hypot(a[0]-p[0],a[2]-p[2])<=.3&&s.pts.length>1){const b=at(s,q-1);a=[2*p[0]-b[0],p[1],2*p[2]-b[2]];}if(Math.hypot(a[0]-p[0],a[2]-p[2])>.3){const y=Math.atan2(a[0]-p[0],a[2]-p[2]),d=angd(head.yaw,y);if(Math.abs(d)>.002){need=true;head.yaw+=d*(1-Math.exp(-3.4*dt));}head.pitch=damp(head.pitch,Math.max(-.4,Math.min(.35,(a[1]-p[1])/2.6)),3,dt);}
@@ -1748,7 +1767,10 @@ async function enterVR(){const s=await navigator.xr.requestSession('immersive-vr
   renderer.xr.setReferenceSpaceType('local-floor');renderer.xr.setFramebufferScaleFactor(.9);s.addEventListener('end',immOff,{once:true});try{await renderer.xr.setSession(s);}catch(e){s.removeEventListener('end',immOff);try{await s.end();}catch(_){}throw e;}try{renderer.xr.setFoveation(1);}catch(e){}sess=s;immOn('xr');}
 function draw(){if(imm!=='cb'){renderer.render(scene,cam);return;}
   const w=W0/2,h=H0;rig.updateMatrixWorld(true);stereo.update(cam);renderer.setScissorTest(true);[stereo.cameraL,stereo.cameraR].forEach((c,i)=>{renderer.setViewport(i*w,0,w,h);renderer.setScissor(i*w,0,w,h);renderer.render(scene,c);});renderer.setScissorTest(false);renderer.setViewport(0,0,W0,H0);}
-function loop(now){const dt=Math.min(.06,(now-last)/1000||.016);last=now;if(!size())return;update(dt,now);if(need||imm){need=false;draw();}}
+// live view on a computer: the camera follows the headset, whose position arrives over the network
+const wat={on:false,has:false,p:new T.Vector3(),q:new T.Quaternion()};
+function watchStep(dt){if(!wat.has)return;const k=cam.position.distanceTo(wat.p)>4?1:1-Math.exp(-13*dt);cam.position.lerp(wat.p,k);cam.quaternion.slerp(wat.q,k);EYE.copy(cam.position);need=true;}
+function loop(now){const dt=Math.min(.06,(now-last)/1000||.016);last=now;if(!size())return;update(dt,now);if(need||imm){need=false;draw();}cb.tick&&cb.tick(now);}
 renderer.setAnimationLoop(loop);applyVis();
 return {
  st,me,cam,renderer,tryMove,vr,gyro,rig,frameNow(){size();update(.016,performance.now());draw();},imm:()=>imm,pause(on){renderer.setAnimationLoop(on?null:loop);need=true;},enterVR,sensors,cardboard(on){if(on)immOn('cb');else if(imm==='cb')immOff();},
@@ -1758,6 +1780,10 @@ return {
  setView(v){st.view=v;applyVis();drawRoute();if(v==='campus'||!st.steps)overview(v);else{goal.t.set(0,FY[v],2);goal.r=88;goal.ph=.62;}},
  preview(id,dest){st.spin=false;if(dest){st.dest=dest;beacon.position.set(BT[dest][0],terrain(BT[dest][0],BT[dest][2]),BT[dest][2]);for(const [k,s] of Object.entries(LBL))s.material.color.set(k===dest?'#ffc53d':'#fff');}
    if(id&&ROOM[id]){const r=ROOM[id];place([wx(cu(r.cell%NX)),FY[r.floor],wz(cv((r.cell/NX)|0))]);}applyVis();need=true;},
+ outside:()=>lblG.visible,
+ watch(on){wat.on=on;wat.has=false;W0=0;need=true;},
+ watchRoute(steps,dest){st.steps=steps;st.dest=dest;st.i=0;st.play=false;if(steps)beacon.position.set(...steps[steps.length-1].pts[0]);if(wat.has){st.mode=steps?'walk':'explore';applyVis();}drawRoute();},
+ remote(p,q,i,out){const m=st.steps?'walk':'explore';wat.p.set(...p);wat.q.set(...q).normalize();if(!wat.has||st.mode!==m||st.i!==i&&st.steps){const f=!wat.has;wat.has=true;st.mode=m;st.i=i;applyVis();drawRoute();if(f){cam.position.copy(wat.p);cam.quaternion.copy(wat.q);}}lblG.visible=out;need=true;},
  setPrefs(p){st.rm=!!p.rm;need=true;drawRoute();},pad(x,y){pad=[x,y];need=true;},liftTo(f){me.y=FY[f];locate();hud='';need=true;},spin(v){st.spin=v;}
 };
 }
@@ -1779,6 +1805,7 @@ try{
     stepEnd(){if(S.auto&&S.screen==='route'){clearTimeout(autoT);autoT=setTimeout(()=>{if(S.auto)go(1);},900);}},
     next(d){if(S.screen==='route'&&!(d>0&&S.steps[S.i].final))go(d);},
     imm(k,was,mode){immEnded(was,mode);},
+    tick(now){LIVE.tick(now);},
     hud(t,lift){hint(t);$('lift').hidden=!(lift&&S.mode==='explore');}
   });
 }catch(e){console.error(e);}
@@ -1894,7 +1921,7 @@ $('b-xr').onclick=openX;$('x-close').onclick=closeX;$('x-vr').onclick=startVR;$(
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&G3&&G3.imm()==='cb')G3.cardboard(false);});
 if(navigator.xr&&navigator.xr.addEventListener)navigator.xr.addEventListener('devicechange',()=>{if(!$('xr').hidden)xrInfo();if(!$('go-vr').hidden)gate();});
 /* link with ?vr (QR code): one big button into VR. Browsers never start VR without a press, so one press stays */
-async function gate(){await xrInfo();const ph=!vrOK&&touch();$('gv-go').disabled=!G3||!(vrOK||ph);$('gv-360').hidden=!ph||!G3;
+async function gate(){await xrInfo();const ph=!vrOK&&touch();$('gv-go').disabled=!G3||!(vrOK||ph);$('gv-360').hidden=!ph||!G3;$('gv-cast').hidden=$('gv-go').disabled;$('gv-watch').hidden=vrOK||touch();
   $('gv-tip').textContent=!G3?'The 3D view is not available on this device.':vrOK?'Press the button to step onto the campus. Left stick: walk, right stick: turn.':ph?'Press the button and put the phone in a cardboard viewer. Hold the screen to walk.':'Open this link in the browser of a VR headset (Meta Quest) or on a phone.';}
 const spot=()=>{if(G3&&S.screen==='start'&&!$('room').value.trim()){setMode('explore');Object.assign(G3.me,{x:4,y:0,z:-62,f:'G',c:-1,lab:0,yaw:Math.PI/2,pitch:0});}};   // on the wide path, facing the rainbow stairs
 const gateEnd=()=>{if(G3&&(G3.imm()||G3.gyro.on))$('go-vr').hidden=true;};
@@ -2073,6 +2100,87 @@ const AR=(()=>{
   return {open,close,get a(){return A;},O,motion,onOri,legsOf,on:()=>!!A,head};
 })();
 window.__fq.AR=AR;
+
+/* =====================================================================
+   PART 5 - LIVE VIEW: a computer shows what the headset sees
+   The headset gives out a 4-digit code and sends only its position, its
+   viewing direction and the chosen route. The computer draws the picture
+   itself. The two find each other through the free PeerJS service, which is
+   contacted only after somebody presses a live view button.
+   ===================================================================== */
+const LIVE=(()=>{
+  const PRE='fens-exit-quest-live-',SRI='sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR',say=(ids,t)=>ids.forEach(i=>{$(i).textContent=t;});
+  let lib=null;
+  function load(){
+    if(window.Peer)return Promise.resolve();
+    const one=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.integrity=SRI;s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>{s.remove();no(new Error('load'));};document.head.append(s);});
+    return lib=lib||one('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js').catch(()=>one('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js')).catch(e=>{lib=null;throw e;});}
+  const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){}return null;};
+
+  /* ---------- headset: give out a code, send the view ---------- */
+  let host=null,code='',conns=[],sent=0,key='',tries=0,again=0;const P=window.THREE&&new THREE.Vector3(),Q=window.THREE&&new THREE.Quaternion(),Z=window.THREE&&new THREE.Vector3();
+  const newCode=()=>String(1000+Math.floor(Math.random()*9000)),out=['gv-code','x-code'];
+  function status(){const n=conns.filter(c=>c.open).length;say(out,`Code ${code}. On the computer open this site, add ?watch to the address and type the code. ${n?n+(n===1?' computer is':' computers are')+' watching.':'Nobody is watching yet.'}`);}
+  async function share(){
+    if(host||!G3)return;$('gv-cast').disabled=$('x-cast').disabled=true;say(out,'Getting a code…');
+    try{await load();}catch(e){say(out,'The live view could not be loaded. Check the internet connection and try again.');$('gv-cast').disabled=$('x-cast').disabled=false;return;}
+    const c0=store('fensq-code');code=/^\d{4}$/.test(c0||'')?c0:newCode();tries=0;openHost();}
+  function openHost(){
+    const h=host=new Peer(PRE+code);
+    h.on('open',()=>{store('fensq-code',code);status();});
+    h.on('connection',c=>{if(conns.filter(x=>x.open).length>=5){c.on('open',()=>c.close());return;}conns.push(c);const gone=()=>{conns=conns.filter(x=>x!==c);status();};c.on('open',()=>{key='';status();});c.on('close',gone);c.on('error',gone);});
+    h.on('disconnected',()=>{if(host===h&&!h.destroyed)setTimeout(()=>{if(host===h&&!h.destroyed&&h.disconnected)h.reconnect();},2500);});
+    h.on('error',e=>{if(host!==h)return;
+      if(e.type==='unavailable-id'){h.destroy();host=null;if(++tries>2)code=newCode();if(tries<8){clearTimeout(again);again=setTimeout(openHost,tries>2?200:2500);}else stop('No free code was found. Try again.');return;}      // the same headset after a reload: its old code is free again after a moment
+      if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){say(out,'No connection to the live view service. Trying again…');return;}
+      if(!h.open&&!conns.length)stop('The live view could not start ('+e.type+').');});}
+  function stop(t){const h=host;host=null;if(h)h.destroy();conns=[];say(out,t||'');$('gv-cast').disabled=$('x-cast').disabled=false;}
+  const r3=v=>Math.round(v*1000)/1000,r4=v=>Math.round(v*1e4)/1e4;
+  function tick(now){ // called after every picture, 20 times a second are sent
+    if(!host||!conns.length||now-sent<48)return;sent=now;const o=conns.filter(c=>c.open);if(!o.length)return;
+    const st=G3.st,on=!!G3.imm()||st.mode!=='map',R=S.screen==='route'&&st.steps?{r:S.room,d:S.dest,s:!!S.free,l:!!S.lift}:null,k=JSON.stringify(R),m={v:on?1:0};
+    if(on){G3.cam.matrixWorld.decompose(P,Q,Z);m.p=[r3(P.x),r3(P.y),r3(P.z)];m.q=[r4(Q.x),r4(Q.y),r4(Q.z),r4(Q.w)];m.i=st.i;m.o=G3.outside()?1:0;}
+    if(k!==key||now-(tick.full||0)>2000){key=k;tick.full=now;m.r=R;}
+    for(const c of o){const b=c.dataChannel;if(b&&b.bufferedAmount>60000)continue;try{c.send(m);}catch(e){}}}
+
+  /* ---------- computer: type the code, see the view ---------- */
+  let W=null,peer=null,con=null,seen=0,beat=0,rk='';
+  const info=t=>{$('w-info').textContent=t;},err=t=>{$('w-msg').textContent=t||'';};
+  function ask(c){$('go-vr').hidden=$('xr').hidden=true;$('go-watch').hidden=false;err();$('w-code').value=c||store('fensq-watch')||'';$('w-code').focus();$('w-code').select();}
+  async function watch(){
+    const c=$('w-code').value.replace(/\D/g,'');if(c.length!==4){err('The code has 4 digits.');$('w-code').focus();return;}
+    if(!G3){err('The 3D view is not available on this device.');return;}
+    $('w-go').disabled=true;err();$('w-go').textContent='Connecting…';W={code:c,live:false,t0:performance.now()};
+    try{await load();}catch(e){fail('The live view could not be loaded. Check the internet connection and try again.');return;}
+    if(!W)return;peer=new Peer();const p=peer;
+    p.on('open',()=>dial());p.on('disconnected',()=>{if(peer===p&&!p.destroyed)setTimeout(()=>{if(peer===p&&!p.destroyed&&p.disconnected)p.reconnect();},2500);});
+    p.on('error',e=>{if(peer!==p||!W)return;if(W.live){return;}
+      fail(e.type==='peer-unavailable'?`No headset with the code ${W.code}. On the headset press “Show it on a computer” and check the code.`:'The connection did not work ('+e.type+'). Try again, or use another network, for example the hotspot of a phone.');});
+    clearInterval(beat);beat=setInterval(watchdog,1000);}
+  function dial(){if(!W||!peer||peer.destroyed||peer.disconnected)return;if(con)con.close();const c=con=peer.connect(PRE+W.code,{reliable:true});W.dial=performance.now();
+    c.on('data',m=>{if(con===c)got(m);});c.on('close',()=>{if(con===c)con=null;});}
+  function watchdog(){if(!W)return;const n=performance.now();
+    if(!W.live){if(n-W.t0>20000)fail('The headset did not answer. Both devices need internet. On a school network try the hotspot of a phone.');return;}
+    if(n-seen>4000){info('Connection lost. Trying again…');if(n-W.dial>6000)dial();}}
+  const num=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(v=>Number.isFinite(v)&&Math.abs(v)<5000);
+  function got(m){
+    if(!W||!m||typeof m!=='object')return;seen=performance.now();
+    if(!W.live){W.live=true;store('fensq-watch',W.code);stopAuto();$('go-watch').hidden=true;document.body.classList.add('watching');for(const e of document.querySelectorAll('.top,.panel'))e.inert=true;$('w-bar').hidden=false;G3.watch(true);$('w-x').focus();}
+    if(m.r!==undefined){const r=m.r,ok=r&&Object.hasOwn(ROOM,r.r)&&Object.hasOwn(DEST,r.d),k=ok?JSON.stringify([r.r,r.d,!!r.s,!!r.l]):'';if(k!==rk){rk=k;W.steps=ok?buildSteps(r.r,r.d,!!r.s,!!r.l).steps:null;W.name=ok?`${r.r} → ${DEST[r.d].name}`:'';G3.watchRoute(W.steps,ok?r.d:null);}}
+    if(!m.v){info('Connected. Waiting until the headset enters VR…');return;}
+    if(!num(m.p,3)||!num(m.q,4))return;const i=W.steps&&Number.isInteger(m.i)&&m.i>=0&&m.i<W.steps.length?m.i:0;
+    G3.remote(m.p,m.q,i,!!m.o);info(W.steps?`Live · ${W.name} · ${i+1}/${W.steps.length} ${W.steps[i].title}`:'Live · free walk');}
+  function drop(){clearInterval(beat);const p=peer;peer=con=W=null;rk='';if(p)p.destroy();$('w-go').disabled=false;$('w-go').textContent='Watch';}
+  function fail(t){drop();err(t);$('w-code').focus();}
+  function close(){const on=document.body.classList.contains('watching');drop();$('go-watch').hidden=true;if(!on)return;document.body.classList.remove('watching');for(const e of document.querySelectorAll('.top,.panel'))e.inert=false;$('w-bar').hidden=true;G3.watch(false);restart();}
+
+  $('gv-cast').onclick=$('x-cast').onclick=share;$('gv-watch').onclick=$('x-watch').onclick=()=>ask();$('w-go').onclick=watch;$('w-code').onkeydown=e=>{if(e.key==='Enter')watch();};
+  $('w-close').onclick=$('w-x').onclick=close;addEventListener('keydown',e=>{if(e.key==='Escape'&&(W||!$('go-watch').hidden))close();});
+  addEventListener('pagehide',()=>{if(host)host.destroy();if(peer)peer.destroy();});
+  const q=/[?&#]watch(?:=(\d{4}))?\b/i.exec(location.search+location.hash);if(q)ask(q[1]);
+  return {tick,share,watch,close,get code(){return code;},get live(){return !!(W&&W.live);}};
+})();
+window.__fq.LIVE=LIVE;
 
 })();
 </script>
