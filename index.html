@@ -1692,21 +1692,22 @@ function drawBoard(){
 function goFree(){const p=st.pos||[me.x,me.y,me.z];Object.assign(me,{x:p[0],y:p[1],z:p[2],yaw:vr.yaw+vr.turn,pitch:0});vr.free=true;st.mode='explore';locate();applyVis();}
 function goBack(){vr.free=false;st.mode='walk';fade();applyVis();}
 function jump(d){if(!st.steps||vr.free){const r=F[me.f].rooms[me.lab];if(r&&r.type==='lift'){const i=FLOORS.indexOf(me.f)+d,f=FLOORS[i];if(f&&F[f].rooms[F[f].lab[me.c]]&&F[f].rooms[F[f].lab[me.c]].type==='lift'){me.y=FY[f];locate();fade();}}return;}
-  const i=st.i+d;if(i<0||i>=st.steps.length)return;fade();vr.wait=0;cb.next&&cb.next(d);}
-function pads(){let mx=0,my=0,tx=0,fwd=false;const b={a:false,b:false,g:false};if(sess)for(const s of sess.inputSources||[]){const g=s.gamepad;if(!g)continue;const x=g.axes[2]||g.axes[0]||0,y=g.axes[3]||g.axes[1]||0,on=i=>!!(g.buttons[i]&&g.buttons[i].pressed);if(s.handedness==='left'){mx=x;my=y;}else{tx=x;if(y<-.6&&Math.abs(x)<.5)fwd=true;}b.a=b.a||on(4);b.b=b.b||on(5);b.g=b.g||on(1);}
+  const i=st.i+d;if(i<0||i>=st.steps.length)return;fade();vr.wait=0;vr.first=true;cb.next&&cb.next(d);}
+function pads(dt){let mx=0,my=0,tx=0,fwd=false;const b={a:false,b:false,g:false};if(sess)for(const s of sess.inputSources||[]){const g=s.gamepad;if(!g)continue;const x=g.axes[2]||g.axes[0]||0,y=g.axes[3]||g.axes[1]||0,on=i=>!!(g.buttons[i]&&g.buttons[i].pressed);if(s.handedness==='left'){mx=x;my=y;}else{tx=x;if(y<-.6&&Math.abs(x)<.5)fwd=true;}b.a=b.a||on(4);b.b=b.b||on(5);b.g=b.g||on(1);}
   vr.stick=fwd;if(b.a&&!vr.btn.a)jump(1);if(b.b&&!vr.btn.b)jump(-1);if(b.g&&!vr.btn.g)vr.re=1;vr.btn=b;
-  if(Math.abs(tx)>.7){if(!vr.snap){vr.snap=true;const d=-Math.sign(tx)*Math.PI/6;if(st.steps&&!vr.free)vr.turn+=d;else me.yaw+=d;fade();}}else if(Math.abs(tx)<.4)vr.snap=false;
+  vr.spin=false;if(!st.rm){const q=Math.abs(tx);if(q>.15){const d=-Math.sign(tx)*((q-.15)/.85)**1.5*1.75*dt;if(st.steps&&!vr.free)vr.turn+=d;else me.yaw+=d;vr.spin=true;}}      // smooth turning; jumps of 30 degrees only with Reduced motion
+  else if(Math.abs(tx)>.7){if(!vr.snap){vr.snap=true;const d=-Math.sign(tx)*Math.PI/6;if(st.steps&&!vr.free)vr.turn+=d;else me.yaw+=d;fade();}}else if(Math.abs(tx)<.4)vr.snap=false;
   return [Math.abs(mx)>.18?mx:0,Math.abs(my)>.18?my:0];}
 function walkBy(f,r,dt){const v=(me.lab===0?4.2:2.4)*dt,sx=Math.sin(vr.gaze),sz=Math.cos(vr.gaze),n=Math.max(1,Math.ceil(v/.12)),mx=(sx*f-sz*r)*v/n,mz=(sz*f+sx*r)*v/n;for(let i=0;i<n;i++)if(!tryMove(me.x+mx,me.z+mz))tryMove(me.x+mx,me.z)||tryMove(me.x,me.z+mz);}
 function immStep(dt){
-  need=true;let moving=false,x,y,z,yaw;const [ax,ay]=pads(),hold=vr.hold||vr.stick;
+  need=true;let moving=false,x,y,z,yaw;const [ax,ay]=pads(dt),hold=vr.hold||vr.stick;
   if((ax||ay)&&st.steps&&!vr.free)goFree();
   if(st.steps&&!vr.free){
     let s=st.steps[st.i],len=s.d[s.d.length-1];
     if(hold){if(st.t<1&&len>.05){vr.wait=0;if(st.rm){vr.hop-=dt;if(vr.hop<=0){vr.hop=.6;st.t=Math.min(1,st.t+3/len);fade();}}else{st.t=Math.min(1,st.t+(s.floor==='campus'?4.2:s.vert?1.7:2.4)*dt/len);moving=true;}}
       else if(!s.final&&st.i<st.steps.length-1){vr.wait+=dt;if(vr.wait>.5){vr.wait=0;cb.next&&cb.next(1);}}}else vr.hop=0;
     s=st.steps[st.i];len=s.d[s.d.length-1];const q=st.t*len,p=eyeAt(s,q);let a=ahead(q,1.8);if(Math.hypot(a[0]-p[0],a[2]-p[2])<=.3&&s.pts.length>1){const b=at(s,q-1);a=[2*p[0]-b[0],p[1],2*p[2]-b[2]];}
-    if(Math.hypot(a[0]-p[0],a[2]-p[2])>.3){const h=Math.atan2(a[0]-p[0],a[2]-p[2]);place(p,h);const a1=ahead(q,.9),a2=ahead(q,1.3),tl=Math.hypot(a2[0]-a1[0],a2[2]-a1[2]),g=tl>.2?Math.atan2(a2[0]-a1[0],a2[2]-a1[2]):h;if(vr.first){vr.yaw=g;vr.first=false;}else{const d=Math.abs(angd(vr.yaw,g));vr.st=Math.abs(angd(vr.hl||0,g))<.02?(vr.st||0)+dt:0;vr.hl=g;if(d>.36&&vr.st>.1||d>.06&&vr.st>.6){vr.yaw=g;fade();}}}else place(p);
+    if(Math.hypot(a[0]-p[0],a[2]-p[2])>.3){const h=Math.atan2(a[0]-p[0],a[2]-p[2]);place(p,h);const a1=ahead(q,.9),a2=ahead(q,1.3),tl=Math.hypot(a2[0]-a1[0],a2[2]-a1[2]),g=tl>.2?Math.atan2(a2[0]-a1[0],a2[2]-a1[2]):h;if(vr.first){vr.yaw=vr.goal=g;vr.first=false;}else{const d=Math.abs(angd(vr.yaw,g));vr.st=Math.abs(angd(vr.hl||0,g))<.02?(vr.st||0)+dt:0;vr.hl=g;if(d>.36&&vr.st>.1||d>.06&&vr.st>.6){vr.goal=g;if(st.rm){vr.yaw=g;fade();}}if(!st.rm){const e=angd(vr.yaw,vr.goal),m=1.5*dt;vr.yaw+=Math.max(-m,Math.min(m,e*(1-Math.exp(-3.5*dt))));}}}else place(p);
     [x,y,z]=p;yaw=vr.yaw+vr.turn+head.oy;
   }else{
     if(vr.first){vr.first=false;}
@@ -1720,7 +1721,7 @@ function immStep(dt){
   SEATS.forEach((l,i)=>{const v=Math.abs(vr.eyeY-1.6-FY[FLOORS[i]])<2.6&&Math.abs(EYE.x)<62&&Math.abs(EYE.z)<52;l.forEach(m=>m.visible=m.userData.hall?Math.abs(EYE.x)<18&&EYE.z>14&&EYE.z<42:v);});
   drawBoard();if(vr.py===null)vr.py=vr.gaze;const d=angd(vr.py,vr.gaze);if(Math.abs(d)>.45)vr.pm=true;if(vr.pm){vr.py+=d*(1-Math.exp(-6*dt));if(Math.abs(d)<.05)vr.pm=false;}
   board.position.set(EYE.x+Math.sin(vr.py)*1.45,vr.eyeY-.66,EYE.z+Math.cos(vr.py)*1.45);board.rotation.y=vr.py+Math.PI;
-  const vo=veil.material.opacity=damp(veil.material.opacity,moving?.8:0,7,dt);veil.visible=vo>.02&&imm==='xr';const bo=blink.material.opacity*=Math.exp(-11*dt);blink.visible=bo>.02;
+  const vo=veil.material.opacity=damp(veil.material.opacity,moving?.8:vr.spin?.55:0,7,dt);veil.visible=vo>.02&&imm==='xr';const bo=blink.material.opacity*=Math.exp(-11*dt);blink.visible=bo>.02;
 }
 // three r159 clears a headset frame without the sRGB conversion, so the sky colour is given already converted
 const SKYX=new T.Color();SKY.getRGB(SKYX,T.SRGBColorSpace);
